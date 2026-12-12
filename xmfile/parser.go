@@ -288,7 +288,9 @@ func (p *parser) parsePattern() Pattern {
 		panic(p.errorf("invalid number of rows: %d", numRows))
 	}
 
-	packedPatternDataSize := p.readWord("packed pattern data size")
+	// The size is an unsigned 16-bit value. Reading it as int16 breaks
+	// patterns that have 32768+ bytes of packed data.
+	packedPatternDataSize := uint16(p.readWord("packed pattern data size"))
 	if p.dataBytesRemaining() < int(packedPatternDataSize) {
 		panic(p.errorf("incomplete packed pattern data"))
 	}
