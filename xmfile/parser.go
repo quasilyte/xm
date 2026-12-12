@@ -21,6 +21,12 @@ type parser struct {
 
 	noteSet map[uint64]uint16
 
+	// Header counters.
+	// The produced Module derives them from its slices.
+	numPatterns    int
+	numInstruments int
+	sampleLengths  []int
+
 	scratchEnvelopePoints [24]EnvelopePoint
 
 	config ParserConfig
@@ -215,14 +221,14 @@ func (p *parser) parseModule() {
 	p.parseHeader()
 
 	p.startStage("pattern")
-	for i := 0; i < p.module.NumPatterns; i++ {
+	for i := 0; i < p.numPatterns; i++ {
 		p.stageIndex = i
 		pat := p.parsePattern()
 		p.module.Patterns = append(p.module.Patterns, pat)
 	}
 
 	p.startStage("instrument")
-	for i := 0; i < p.module.NumInstruments; i++ {
+	for i := 0; i < p.numInstruments; i++ {
 		p.stageIndex = i
 		inst := p.parseInstrument()
 		p.module.Instruments = append(p.module.Instruments, inst)
@@ -253,25 +259,25 @@ func (p *parser) parseHeader() {
 	}
 	offset := p.offset + int(headerSize)
 
-	p.module.SongLength = int(p.readWord("song length"))
-	if p.module.SongLength <= 0 || p.module.SongLength > 256 {
-		panic(p.errorf("invalid song length value: %d", p.module.SongLength))
+	songLength := int(p.readWord("song length"))
+	if songLength <= 0 || songLength > 256 {
+		panic(p.errorf("invalid song length value: %d", songLength))
 	}
 
 	p.module.RestartPosition = int(p.readWord("restart position"))
-	if p.module.RestartPosition > p.module.SongLength {
+	if p.module.RestartPosition > songLength {
 		p.module.RestartPosition = 0
 	}
 
 	p.module.NumChannels = int(p.readWord("number of channels"))
-	p.module.NumPatterns = int(p.readWord("number of patterns"))
-	p.module.NumInstruments = int(p.readWord("number of instruments"))
+	p.numPatterns = int(p.readWord("number of patterns"))
+	p.numInstruments = int(p.readWord("number of instruments"))
 
 	p.module.Flags = uint16(p.readWord("flags"))
 	p.module.DefaultTempo = int(p.readWord("default tempo"))
 	p.module.DefaultBPM = int(p.readWord("default bpm"))
 
-	p.module.PatternOrder = p.read(p.module.SongLength, "pattern order table")
+	p.module.PatternOrder = p.read(songLength, "pattern order table")
 
 	p.offset = offset
 }
@@ -463,32 +469,32 @@ func (p *parser) parseInstrument() Instrument {
 
 	inst.Samples = make([]InstrumentSample, numSamples)
 	p.startSubStage("sample")
+	p.sampleLengths = p.sampleLengths[:0]
 	for i := range inst.Samples {
 		p.subStageIndex = i
 		sample := &inst.Samples[i]
-		p.parseInstrumentSampleHeader(sample)
+		p.sampleLengths = append(p.sampleLengths, p.parseInstrumentSampleHeader(sample))
 	}
 
 	p.startSubStage("sampledata")
 	for i := range inst.Samples {
 		p.subStageIndex = i
 		sample := &inst.Samples[i]
-		if sample.Length == 0 {
+		if p.sampleLengths[i] == 0 {
 			continue
 		}
-		sample.Data = p.read(sample.Length, "sample data")
+		sample.Data = p.read(p.sampleLengths[i], "sample data")
 	}
 
 	return inst
 }
 
-func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) {
+func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 	sampleLength := p.readDword("sample length")
 	if p.dataBytesRemaining() < int(sampleLength) {
 		panic(p.errorf("incomplete instrument sample data"))
 	}
 
-	sample.Length = int(sampleLength)
 	sample.LoopStart = int(p.readDword("sample loop start"))
 	sample.LoopLength = int(p.readDword("sample loop length"))
 	sample.Volume = int(p.readByte("sample volume"))
@@ -508,6 +514,8 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) {
 	}
 
 	sample.Name = p.readOptionalString(22, "sample name")
+
+	return int(sampleLength)
 }
 
 func (p *parser) noteHash(n PatternNote) uint64 {

@@ -100,7 +100,7 @@ func (c *moduleCompiler) makeSampleBuf(l int) []int16 {
 }
 
 func (c *moduleCompiler) compileInstruments(m *xmfile.Module) error {
-	c.result.instruments = make([]instrument, m.NumInstruments)
+	c.result.instruments = make([]instrument, len(m.Instruments))
 	for i, rawInst := range m.Instruments {
 		if len(rawInst.Samples) == 0 {
 			c.result.instruments[i].id = -1
@@ -267,14 +267,15 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 
 	sample := &inst.Samples[0]
 
+	sampleLength := len(sample.Data)
 	loopEnd := sample.LoopStart + sample.LoopLength
 	loopStart := sample.LoopStart
 	loopLength := sample.LoopLength
-	if sample.LoopStart > sample.Length {
+	if sample.LoopStart > sampleLength {
 		loopStart = loopLength
 	}
-	if loopEnd > sample.Length {
-		loopEnd = sample.Length
+	if loopEnd > sampleLength {
+		loopEnd = sampleLength
 	}
 	loopLength = loopEnd - loopStart
 	if sample.Is16bits() {
@@ -424,7 +425,7 @@ func (c *moduleCompiler) compileNote(rawNote xmfile.PatternNote) (patternNote, b
 }
 
 func (c *moduleCompiler) compilePatterns(m *xmfile.Module) error {
-	c.result.patterns = make([]pattern, m.NumPatterns)
+	c.result.patterns = make([]pattern, len(m.Patterns))
 	c.result.patternOrder = make([]*pattern, len(m.PatternOrder))
 
 	// Bind pattern order to the actual patterns.

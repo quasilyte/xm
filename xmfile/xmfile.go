@@ -61,12 +61,9 @@ type Module struct {
 	// Version[1] is a minor version.
 	Version [2]byte
 
-	SongLength      int
 	RestartPosition int
 
-	NumChannels    int
-	NumPatterns    int
-	NumInstruments int
+	NumChannels int
 
 	// 0 - Amiga
 	// 1 - Linear
@@ -75,6 +72,8 @@ type Module struct {
 	DefaultTempo int
 	DefaultBPM   int
 
+	// PatternOrder is the song order table.
+	// Its length is the song length.
 	PatternOrder []uint8
 
 	Patterns []Pattern
@@ -142,7 +141,6 @@ type EnvelopePoint struct {
 
 type InstrumentSample struct {
 	Name         string
-	Length       int
 	LoopStart    int
 	LoopLength   int
 	Volume       int

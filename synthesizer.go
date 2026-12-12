@@ -114,11 +114,10 @@ func (s *Synthesizer) LoadInstruments(m *xmfile.Module, config LoadModuleConfig)
 
 func (s *Synthesizer) compileModuleInstruments(m *xmfile.Module, config LoadModuleConfig) (module, error) {
 	instOnly := xmfile.Module{
-		Name:           m.Name,
-		Version:        m.Version,
-		NumInstruments: m.NumInstruments,
-		Flags:          m.Flags,
-		Instruments:    m.Instruments,
+		Name:        m.Name,
+		Version:     m.Version,
+		Flags:       m.Flags,
+		Instruments: m.Instruments,
 	}
 
 	compiled, err := compileModule(&instOnly, moduleConfig{
