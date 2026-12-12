@@ -142,20 +142,20 @@ type EnvelopePoint struct {
 type InstrumentSample struct {
 	Name string
 
-	LoopStart  int
-	LoopLength int
+	LoopStart  int32
+	LoopLength int32
 	LoopType   SampleLoopType
 
-	Volume       int
-	Finetune     int
+	Volume       uint8
+	Finetune     int8
 	Is16bit      bool
 	Panning      uint8
-	RelativeNote int
+	RelativeNote int8
 	Format       SampleFormat
 	Data         []uint8
 }
 
-type SampleLoopType int
+type SampleLoopType uint8
 
 const (
 	SampleLoopNone SampleLoopType = iota
@@ -178,7 +178,7 @@ func (f EnvelopeFlags) LoopEnabled() bool {
 	return f&(1<<2) != 0
 }
 
-type SampleFormat int
+type SampleFormat uint8
 
 const (
 	SampleFormatDeltaPacked SampleFormat = iota

@@ -495,13 +495,13 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 		panic(p.errorf("incomplete instrument sample data"))
 	}
 
-	sample.LoopStart = int(p.readDword("sample loop start"))
-	sample.LoopLength = int(p.readDword("sample loop length"))
-	sample.Volume = int(p.readByte("sample volume"))
-	sample.Finetune = int(p.readByte("sample finetune"))
+	sample.LoopStart = p.readDword("sample loop start")
+	sample.LoopLength = p.readDword("sample loop length")
+	sample.Volume = p.readByte("sample volume")
+	sample.Finetune = int8(p.readByte("sample finetune"))
 	typeFlags := p.readByte("sample type")
 	sample.Panning = p.readByte("sample panning")
-	sample.RelativeNote = int(p.readByte("sample relative note number"))
+	sample.RelativeNote = int8(p.readByte("sample relative note number"))
 
 	sample.Is16bit = (typeFlags & (1 << 4)) != 0
 	sample.LoopType = SampleLoopType(typeFlags & 0b11)

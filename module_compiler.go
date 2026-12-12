@@ -269,7 +269,7 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 
 	sample := &inst.Samples[0]
 
-	sampleLength := len(sample.Data)
+	sampleLength := int32(len(sample.Data))
 	loopEnd := sample.LoopStart + sample.LoopLength
 	loopStart := sample.LoopStart
 	loopLength := sample.LoopLength
@@ -306,8 +306,8 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 		inst.PanningSustainPoint, inst.PanningLoopStartPoint, inst.PanningLoopEndPoint)
 
 	dstInst := instrument{
-		finetune:     int8(sample.Finetune),
-		relativeNote: int8(sample.RelativeNote),
+		finetune:     sample.Finetune,
+		relativeNote: sample.RelativeNote,
 
 		volume:  float64(sample.Volume) / 64,
 		panning: float64(sample.Panning) / 256,
