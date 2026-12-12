@@ -149,7 +149,7 @@ func (c *moduleCompiler) loadInstrumentSample(inst *instrument, sample *xmfile.I
 	numSamples := c.numSamples(sample)
 	sampleSize := c.calculateSampleSize(inst, sample)
 
-	if sample.Is16bits() {
+	if sample.Is16bit {
 		v := int16(0)
 		k := 0
 		for i := 0; i < len(sample.Data); i += 2 {
@@ -169,7 +169,7 @@ func (c *moduleCompiler) loadInstrumentSample(inst *instrument, sample *xmfile.I
 		}
 	}
 
-	switch sample.LoopType() {
+	switch sample.LoopType {
 	case xmfile.SampleLoopNone:
 		// Make it work by making loopEnd unreachable.
 		inst.loopEnd = math.MaxInt
@@ -247,7 +247,7 @@ func (c *moduleCompiler) insertSubSamples(inst *instrument, sample *xmfile.Instr
 
 	inst.sampleStepMultiplier = float64(sampleSize+((sampleSize-1)*numSub)) / float64(sampleSize)
 
-	if sample.LoopType() != xmfile.SampleLoopNone {
+	if sample.LoopType != xmfile.SampleLoopNone {
 		if numSub != 0 {
 			inst.numSubSamples = numSub
 			inst.loopEnd = float64(int(inst.loopEnd)*(numSub+1) - numSub)
@@ -280,12 +280,12 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 		loopEnd = sampleLength
 	}
 	loopLength = loopEnd - loopStart
-	if sample.Is16bits() {
+	if sample.Is16bit {
 		loopEnd /= 2
 		loopStart /= 2
 		loopLength /= 2
 	}
-	switch sample.LoopType() {
+	switch sample.LoopType {
 	case xmfile.SampleLoopNone:
 		// OK.
 	case xmfile.SampleLoopForward:
@@ -317,12 +317,12 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 
 		volumeFadeoutStep: float64(inst.VolumeFadeout) / 32768,
 
-		loopType:   sample.LoopType(),
+		loopType:   sample.LoopType,
 		loopLength: float64(loopLength),
 		loopStart:  float64(loopStart),
 		loopEnd:    float64(loopEnd),
 
-		sample16bit: sample.Is16bits(),
+		sample16bit: sample.Is16bit,
 	}
 
 	switch dstInst.loopType {
@@ -616,7 +616,7 @@ func (c *moduleCompiler) compileEffect(e1, e2, e3 xmdb.Effect) (effectKey, error
 
 func (c *moduleCompiler) calculateSampleSize(inst *instrument, sample *xmfile.InstrumentSample) int {
 	n := c.numSamples(sample)
-	if sample.LoopType() == xmfile.SampleLoopPingPong {
+	if sample.LoopType == xmfile.SampleLoopPingPong {
 		n += int(inst.loopLength) - 2
 	}
 	return n
@@ -632,7 +632,7 @@ func (c *moduleCompiler) calculateTotalSampleSize(inst *instrument, sample *xmfi
 
 func (c *moduleCompiler) numSamples(sample *xmfile.InstrumentSample) int {
 	n := len(sample.Data)
-	if sample.Is16bits() {
+	if sample.Is16bit {
 		n /= 2
 	}
 	return n

@@ -499,9 +499,12 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 	sample.LoopLength = int(p.readDword("sample loop length"))
 	sample.Volume = int(p.readByte("sample volume"))
 	sample.Finetune = int(p.readByte("sample finetune"))
-	sample.TypeFlags = p.readByte("sample type")
+	typeFlags := p.readByte("sample type")
 	sample.Panning = p.readByte("sample panning")
 	sample.RelativeNote = int(p.readByte("sample relative note number"))
+
+	sample.Is16bit = (typeFlags & (1 << 4)) != 0
+	sample.LoopType = SampleLoopType(typeFlags & 0b11)
 
 	format := p.readByte("sample encoding")
 	switch format {

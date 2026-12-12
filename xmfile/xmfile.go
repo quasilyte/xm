@@ -140,12 +140,15 @@ type EnvelopePoint struct {
 }
 
 type InstrumentSample struct {
-	Name         string
-	LoopStart    int
-	LoopLength   int
+	Name string
+
+	LoopStart  int
+	LoopLength int
+	LoopType   SampleLoopType
+
 	Volume       int
 	Finetune     int
-	TypeFlags    uint8
+	Is16bit      bool
 	Panning      uint8
 	RelativeNote int
 	Format       SampleFormat
@@ -160,15 +163,6 @@ const (
 	SampleLoopPingPong
 	SampleLoopUnknown
 )
-
-func (s *InstrumentSample) LoopType() SampleLoopType {
-	bits := s.TypeFlags & 0b11
-	return SampleLoopType(bits)
-}
-
-func (s *InstrumentSample) Is16bits() bool {
-	return (s.TypeFlags & (1 << 4)) != 0
-}
 
 type EnvelopeFlags uint8
 
