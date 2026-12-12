@@ -100,6 +100,13 @@ func (s *Synthesizer) GetInstruments() *SynthesizerInstruments {
 func (s *Synthesizer) LoadInstruments(m *xmfile.Module, config LoadModuleConfig) error {
 	s.stream.applyConfigDefaults(m, &config)
 
+	switch config.SampleRate {
+	case 44100, 48000:
+		// OK.
+	default:
+		return errors.New("unsupported sample rate (only 44100 and 48000 are supported)")
+	}
+
 	s.stream.activeChannels = s.stream.activeChannels[:0]
 
 	instOnly, err := s.compileModuleInstruments(m, config)

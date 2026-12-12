@@ -15,6 +15,8 @@ type module struct {
 	noteTab   []patternNote
 
 	sampleRate  float64
+	rampPoints  int     // Note transition crossfade length, in samples
+	volumeRamp  float64 // Max volume change per sample
 	bpm         float64
 	ticksPerRow int
 

@@ -53,6 +53,25 @@ func abs(x float64) float64 {
 	return x
 }
 
+// rampPointsFor returns the note transition crossfade length in samples.
+// It's 32 for 44100 Hz. Other rates keep the same duration.
+func rampPointsFor(sampleRate uint) int {
+	switch sampleRate {
+	case 44100:
+		return 32
+	case 48000:
+		return 35
+	}
+
+	panic("unsupported sample rate")
+}
+
+// volumeRampFor returns the max per-sample volume change, which
+// is 1/180 for 44100 Hz. Other rates keep the same ramp duration.
+func volumeRampFor(sampleRate uint) float64 {
+	return 1.0 / (180.0 * float64(sampleRate) / 44100)
+}
+
 func ticksPerSecond(bpm float64) float64 {
 	return bpm * 0.4
 }

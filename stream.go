@@ -112,13 +112,14 @@ type LoadModuleConfig struct {
 	// The sound device sample rate.
 	// If you're using Ebitengine, it's the same value that
 	// was used to create an audio context.
-	// The most common value is 44100.
+	// The most common values are 44100 and 48000.
 	//
 	// A zero value will assume a sample rate of 44100.
 	//
-	// Note: only two values are supported right now, 44100 and 0.
-	// Therefore, you can only play XM tracks at sample rate of 44100.
-	// This limitation can go away later.
+	// Note: only 44100 and 48000 (and 0, which means 44100) are supported
+	// right now. Any other value makes the module loading fail.
+	// The stream output has to be played at the same rate it was loaded with,
+	// otherwise the pitch and the tempo will be off.
 	SampleRate uint
 }
 
@@ -181,8 +182,11 @@ func (s *Stream) assignCompiledModule(m module) {
 func (s *Stream) LoadModule(m *xmfile.Module, config LoadModuleConfig) error {
 	s.applyConfigDefaults(m, &config)
 
-	if config.SampleRate != 44100 {
-		return errors.New("unsupported sample rate (only 44100 is supported)")
+	switch config.SampleRate {
+	case 44100, 48000:
+		// OK.
+	default:
+		return errors.New("unsupported sample rate (only 44100 and 48000 are supported)")
 	}
 
 	if cap(s.channels) < m.NumChannels {
@@ -250,8 +254,10 @@ func (s *Stream) Seek(offset int64, whence int) (int64, error) {
 // Read puts next PCM bytes into provided slice.
 //
 // The slice is expected to fit at least a single tick.
-// With BPM=120, Tempo=10 and SampleRate=44100 a single tick
-// would require 882*bytesPerSample*numChannels = 2208 bytes.
+// With BPM=125 and SampleRate=44100 a single tick would require
+// 882*bytesPerSample*numChannels = 3528 bytes.
+// With SampleRate=48000 it would be 960*2*2 = 3840 bytes.
+// The tick size doesn't depend on Tempo.
 // Note that this library only supports stereo output (numChannels=2)
 // and it produces 16-bit (2 bytes per sample) LE PCM data.
 // If you need to have precise info, use Stream.GetInfo() method.
@@ -483,7 +489,7 @@ func (s *Stream) nextRow() bool {
 }
 
 func (s *Stream) advanceChannelRow(ch *streamChannel, n *patternNote) {
-	ch.assignNote(n)
+	ch.assignNote(n, s.module.rampPoints)
 
 	if !ch.effect.IsEmpty() {
 		s.applyRowEffect(ch, n)
@@ -761,10 +767,13 @@ func (s *Stream) readTick(b []byte) {
 
 	n := len(b)
 
-	const (
-		rampBytes  = 2 * 2 * numRampPoints
-		volumeRamp = 1.0 / 180.0
-	)
+	// Both ramps are defined in terms of time, so they scale with the sample rate.
+	// At 44100 Hz these are exactly 32 points and 1/180.
+	rampPoints := s.module.rampPoints
+	rampBytes := 2 * 2 * rampPoints
+	volumeRamp := s.module.volumeRamp
+	rampLen := uint(rampPoints)
+	rampLenF := float64(rampPoints)
 
 	for i := 0; i < rampBytes; i += 4 {
 		left := int16(0)
@@ -772,8 +781,8 @@ func (s *Stream) readTick(b []byte) {
 
 		for _, ch := range s.activeChannels {
 			v := float64(ch.NextSample())
-			if ch.rampFrame < uint(len(ch.rampSamples)) {
-				v = lerp(ch.rampSamples[ch.rampFrame], v, float64(ch.rampFrame)/float64(len(ch.rampSamples)))
+			if ch.rampFrame < rampLen {
+				v = lerp(ch.rampSamples[ch.rampFrame], v, float64(ch.rampFrame)/rampLenF)
 			}
 			left += int16(v * ch.computedVolume[0])
 			right += int16(v * ch.computedVolume[1])

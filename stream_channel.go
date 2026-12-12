@@ -5,7 +5,8 @@ import (
 )
 
 const (
-	numRampPoints = 32
+	// maxRampPoints is the largest rampPointsFor value among the supported rates.
+	maxRampPoints = 35
 )
 
 type streamChannel struct {
@@ -30,7 +31,7 @@ type streamChannel struct {
 
 	// Ramping state.
 	rampFrame   uint
-	rampSamples [numRampPoints]float64
+	rampSamples [maxRampPoints]float64
 
 	// Arpeggio effect state.
 	arpeggioRunning    bool
@@ -82,7 +83,7 @@ func (ch *streamChannel) resetEnvelopes() {
 	ch.panningEnvelope.frame = 0
 }
 
-func (ch *streamChannel) assignNote(n *patternNote) {
+func (ch *streamChannel) assignNote(n *patternNote, rampPoints int) {
 	// Some sensible row note states:
 	//
 	//	[note] [instrument]
@@ -111,9 +112,9 @@ func (ch *streamChannel) assignNote(n *patternNote) {
 		} else {
 			// Read some trailing samples for the transition.
 			if ch.inst == nil {
-				ch.rampSamples = [32]float64{}
+				ch.rampSamples = [maxRampPoints]float64{}
 			} else {
-				for i := range ch.rampSamples {
+				for i := 0; i < rampPoints; i++ {
 					ch.rampSamples[i] = float64(ch.NextSample())
 				}
 			}

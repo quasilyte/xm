@@ -40,6 +40,8 @@ func compileModule(m *xmfile.Module, config moduleConfig) (module, error) {
 	compiled := module{
 		effectTab:   make([]noteEffect, 0, 24),
 		sampleRate:  float64(config.sampleRate),
+		rampPoints:  rampPointsFor(config.sampleRate),
+		volumeRamp:  volumeRampFor(config.sampleRate),
 		bpm:         float64(config.bpm),
 		ticksPerRow: int(config.tempo),
 		noteTab:     make([]patternNote, len(m.Notes)),
