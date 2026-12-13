@@ -273,7 +273,7 @@ func (s *Stream) Read(b []byte) (int, error) {
 	written := 0
 	eof := false
 
-	for len(b) > s.bytesPerTick {
+	for len(b) >= s.bytesPerTick {
 		if !s.nextTick() {
 			eof = true
 			break
