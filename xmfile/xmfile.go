@@ -125,7 +125,7 @@ type Instrument struct {
 	VibratoDepth uint8
 	VibratoRate  uint8
 
-	VolumeFadeout int
+	VolumeFadeout uint16
 
 	Samples []InstrumentSample
 }

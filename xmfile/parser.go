@@ -447,7 +447,7 @@ func (p *parser) parseInstrument() Instrument {
 	inst.VibratoDepth = p.readByte("vibrato depth")
 	inst.VibratoRate = p.readByte("vibrato rate")
 
-	inst.VolumeFadeout = int(p.readWord("volume fadeout"))
+	inst.VolumeFadeout = uint16(p.readWord("volume fadeout"))
 
 	if p.offset > offset {
 		panic(p.errorf("consumed %d extra bytes", p.offset-offset))
