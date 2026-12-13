@@ -19,6 +19,9 @@ type moduleCompiler struct {
 
 	samplePool []int16
 
+	// pcmBuf is a scratch buffer for the decoded sample data.
+	pcmBuf []byte
+
 	subSamples bool
 	isSynth    bool
 }
@@ -149,23 +152,15 @@ func (c *moduleCompiler) loadInstrumentSample(inst *instrument, sample *xmfile.I
 	numSamples := c.numSamples(sample)
 	sampleSize := c.calculateSampleSize(inst, sample)
 
+	c.pcmBuf = sample.AppendPCM(c.pcmBuf[:0])
 	if sample.Is16bit {
-		v := int16(0)
-		k := 0
-		for i := 0; i < len(sample.Data); i += 2 {
-			u := binary.LittleEndian.Uint16(sample.Data[i:])
-			v += int16(u)
-			dstSamples[k] = v
-			k++
+		for i := 0; i < len(c.pcmBuf); i += 2 {
+			dstSamples[i/2] = int16(binary.LittleEndian.Uint16(c.pcmBuf[i:]))
 		}
 	} else {
 		// Convert 8-bit samples into signed 16-bit samples.
-		// Also note that sample.Data stores deltas while
-		// dstInst will store the absolute values.
-		v := int8(0)
-		for i, delta := range sample.Data {
-			v += int8(delta)
-			dstSamples[i] = int16((int(v) << 8))
+		for i, v := range c.pcmBuf {
+			dstSamples[i] = int16(int8(v)) << 8
 		}
 	}
 
@@ -269,7 +264,7 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 
 	sample := &inst.Samples[0]
 
-	sampleLength := int32(len(sample.Data))
+	sampleLength := int32(sample.PCMSize())
 	loopEnd := sample.LoopStart + sample.LoopLength
 	loopStart := sample.LoopStart
 	loopLength := sample.LoopLength
@@ -293,7 +288,7 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 			return instrument{}, errors.New("sample loopStart > loopEnd")
 		}
 	case xmfile.SampleLoopPingPong:
-		if len(sample.Data) < 2 || loopLength < 2 {
+		if sample.PCMSize() < 2 || loopLength < 2 {
 			return instrument{}, errors.New("a ping-pong sample loop can't be shorter than 2")
 		}
 	default:
@@ -631,7 +626,7 @@ func (c *moduleCompiler) calculateTotalSampleSize(inst *instrument, sample *xmfi
 }
 
 func (c *moduleCompiler) numSamples(sample *xmfile.InstrumentSample) int {
-	n := len(sample.Data)
+	n := sample.PCMSize()
 	if sample.Is16bit {
 		n /= 2
 	}

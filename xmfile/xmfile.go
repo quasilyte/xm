@@ -152,7 +152,39 @@ type InstrumentSample struct {
 	Panning      uint8
 	RelativeNote int8
 	Format       SampleFormat
-	Data         []uint8
+
+	// encodedData is the sample data as it's stored in the XM file:
+	// either delta-packed or ADPCM, depending on Format.
+	encodedData []uint8
+
+	// decodedSize is the PCM size in bytes (it's only needed for ADPCM).
+	decodedSize int32
+}
+
+// PCMSize returns the number of bytes that AppendPCM appends.
+func (s *InstrumentSample) PCMSize() int {
+	if s.Format == SampleFormatADPCM {
+		return int(s.decodedSize)
+	}
+	return len(s.encodedData)
+}
+
+// AppendPCM decodes the sample data and appends the result to dst.
+// The result is signed 8-bit or signed little-endian 16-bit PCM.
+//
+// The InstrumentSample should be properly initialized and
+// have correct Format set.
+func (s *InstrumentSample) AppendPCM(dst []byte) []byte {
+	switch s.Format {
+	case SampleFormatADPCM:
+		if s.Is16bit {
+			panic("16-bit ADPCM is unimplemented")
+		}
+		return decodeADPCM(dst, s.encodedData, int(s.decodedSize))
+
+	default:
+		return decodeDeltaPacked(dst, s.encodedData, s.Is16bit)
+	}
 }
 
 type SampleLoopType uint8

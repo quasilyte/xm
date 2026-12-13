@@ -480,10 +480,19 @@ func (p *parser) parseInstrument() Instrument {
 	for i := range inst.Samples {
 		p.subStageIndex = i
 		sample := &inst.Samples[i]
-		if p.sampleLengths[i] == 0 {
+		n := p.sampleLengths[i]
+		if n == 0 {
 			continue
 		}
-		sample.Data = p.read(p.sampleLengths[i], "sample data")
+		sample.encodedData = p.read(n, "sample data")
+		if sample.Format == SampleFormatADPCM {
+			if n < len(adpcmDefaultTable) {
+				panic(p.errorf("ADPCM sample is shorter than its table"))
+			}
+			// An odd sample count is padded, so it can't be told apart
+			// from the even one: the last sample may be a padding byte.
+			sample.decodedSize = int32((n - len(adpcmDefaultTable)) * 2)
+		}
 	}
 
 	return inst
@@ -511,6 +520,9 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 	case 0:
 		sample.Format = SampleFormatDeltaPacked
 	case 0xAD:
+		if sample.Is16bit {
+			panic(p.errorf("16-bit ADPCM samples are not supported"))
+		}
 		sample.Format = SampleFormatADPCM
 	default:
 		panic(p.errorf("unknown sample encoding scheme (%#02x)", format))
