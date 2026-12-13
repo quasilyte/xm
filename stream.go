@@ -293,6 +293,14 @@ func (s *Stream) Read(b []byte) (int, error) {
 		}
 		return written, io.EOF
 	}
+
+	if written == 0 {
+		// This allows the caller to avoid hanging forever.
+		// They would know that this size of a buffer will never
+		// advance the playback.
+		return 0, io.ErrShortBuffer
+	}
+
 	return written, nil
 }
 
