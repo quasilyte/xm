@@ -120,7 +120,7 @@ type Instrument struct {
 	VolumeFlags  EnvelopeFlags
 	PanningFlags EnvelopeFlags
 
-	VibratoType  uint8
+	VibratoType  VibratoType
 	VibratoSweep uint8
 	VibratoDepth uint8
 	VibratoRate  uint8
@@ -212,6 +212,15 @@ func (s *InstrumentSample) AppendPCM(dst []byte) []byte {
 		return decodeDeltaPacked(dst, s.encodedData, s.Is16bit())
 	}
 }
+
+type VibratoType uint8
+
+const (
+	VibratoSine VibratoType = iota
+	VibratoSquare
+	VibratoRampDown
+	VibratoRampUp
+)
 
 type SampleLoopType uint8
 

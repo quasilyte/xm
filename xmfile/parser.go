@@ -448,7 +448,7 @@ func (p *parser) parseInstrument() *Instrument {
 	inst.VolumeFlags = EnvelopeFlags(p.readByte("volume type"))
 	inst.PanningFlags = EnvelopeFlags(p.readByte("panning type"))
 
-	inst.VibratoType = p.readByte("vibrato type")
+	inst.VibratoType = VibratoType(p.readByte("vibrato type"))
 	inst.VibratoSweep = p.readByte("vibrato sweep")
 	inst.VibratoDepth = p.readByte("vibrato depth")
 	inst.VibratoRate = p.readByte("vibrato rate")
