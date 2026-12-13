@@ -395,7 +395,11 @@ func (p *parser) parseInstrument() Instrument {
 	if p.dataBytesRemaining() < int(sampleHeaderSize) {
 		panic(p.errorf("incomplete instrument sample header data"))
 	}
-	inst.KeymapAssignments = p.read(96, "instrument samples keymap assignments")
+
+	{
+		const keymapSize = 96
+		inst.KeymapAssignments = [keymapSize]byte(p.read(keymapSize, "instrument samples keymap assignments"))
+	}
 
 	inst.EnvelopeVolume = p.scratchEnvelopePoints[:12]
 	for i := range inst.EnvelopeVolume {

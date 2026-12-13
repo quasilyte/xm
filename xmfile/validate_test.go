@@ -26,7 +26,6 @@ func newExampleModule() *Module {
 
 	m.Instruments = []Instrument{{
 		Name:                 "inst",
-		KeymapAssignments:    make([]byte, 96),
 		EnvelopeVolume:       []EnvelopePoint{{X: 0, Y: 64}, {X: 10, Y: 32}, {X: 20, Y: 0}},
 		VolumeFlags:          0b111,
 		VolumeSustainPoint:   1,
@@ -113,11 +112,6 @@ func TestValidate(t *testing.T) {
 			"Effect",
 			func(m *Module) { m.Patterns[0].Rows[0].Notes[1].EffectType = 0x22 },
 			"pattern 0: row 0: channel 1: invalid effect type: 0x22",
-		},
-		{
-			"KeymapLen",
-			func(m *Module) { m.Instruments[0].KeymapAssignments = nil },
-			"instrument 0: keymap assignments length is 0",
 		},
 		{
 			"KeymapRef",

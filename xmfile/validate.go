@@ -135,7 +135,7 @@ func (v *validator) validateHeader() error {
 	}
 
 	if m.NumChannels < 1 || m.NumChannels > MaxChannels {
-		return fmt.Errorf("invalid number of channels: %d (want 1-%d)", m.NumChannels, MaxChannels)
+		return fmt.Errorf("invalid number of channels: %d (want 1 ... %d)", m.NumChannels, MaxChannels)
 	}
 	if len(m.Patterns) > MaxPatterns {
 		return fmt.Errorf("too many patterns: %d (max %d)", len(m.Patterns), MaxPatterns)
@@ -145,7 +145,7 @@ func (v *validator) validateHeader() error {
 	}
 
 	if len(m.PatternOrder) < 1 || len(m.PatternOrder) > MaxSongLength {
-		return fmt.Errorf("invalid song length: %d (want 1-%d)", len(m.PatternOrder), MaxSongLength)
+		return fmt.Errorf("invalid song length: %d (want 1 ... %d)", len(m.PatternOrder), MaxSongLength)
 	}
 	for i, patternIndex := range m.PatternOrder {
 		if int(patternIndex) >= len(m.Patterns) {
@@ -158,10 +158,10 @@ func (v *validator) validateHeader() error {
 	}
 
 	if m.DefaultTempo < 1 || m.DefaultTempo > 31 {
-		return fmt.Errorf("invalid default tempo: %d (want 1-31)", m.DefaultTempo)
+		return fmt.Errorf("invalid default tempo: %d (want 1 ... 31)", m.DefaultTempo)
 	}
 	if m.DefaultBPM < 32 || m.DefaultBPM > 255 {
-		return fmt.Errorf("invalid default BPM: %d (want 32-255)", m.DefaultBPM)
+		return fmt.Errorf("invalid default BPM: %d (want 32 ... 255)", m.DefaultBPM)
 	}
 
 	return nil
@@ -224,9 +224,6 @@ func (v *validator) validateInstrument(inst *Instrument) error {
 		return nil
 	}
 
-	if len(inst.KeymapAssignments) != 96 {
-		return fmt.Errorf("keymap assignments length is %d, want 96", len(inst.KeymapAssignments))
-	}
 	for i, sampleIndex := range inst.KeymapAssignments {
 		if int(sampleIndex) >= len(inst.Samples) {
 			return fmt.Errorf("keymap assignment for note %d refers to non-existing sample %d", i, sampleIndex)
@@ -251,13 +248,13 @@ func (v *validator) validateInstrument(inst *Instrument) error {
 	}
 
 	if inst.VibratoType > 3 {
-		return fmt.Errorf("invalid vibrato type: %d (want 0-3)", inst.VibratoType)
+		return fmt.Errorf("invalid vibrato type: %d (want 0 ... 3)", inst.VibratoType)
 	}
 	if inst.VibratoDepth > 15 {
-		return fmt.Errorf("invalid vibrato depth: %d (want 0-15)", inst.VibratoDepth)
+		return fmt.Errorf("invalid vibrato depth: %d (want 0 ... 15)", inst.VibratoDepth)
 	}
 	if inst.VibratoRate > 63 {
-		return fmt.Errorf("invalid vibrato rate: %d (want 0-63)", inst.VibratoRate)
+		return fmt.Errorf("invalid vibrato rate: %d (want 0 ... 63)", inst.VibratoRate)
 	}
 	if inst.VolumeFadeout > maxVolumeFadeout {
 		return fmt.Errorf("invalid volume fadeout: %d (max %d)", inst.VolumeFadeout, maxVolumeFadeout)
@@ -331,7 +328,7 @@ func (v *validator) validateSample(s *InstrumentSample) error {
 		return fmt.Errorf("invalid volume: %d (max 64)", s.Volume)
 	}
 	if s.RelativeNote < -96 || s.RelativeNote > 95 {
-		return fmt.Errorf("invalid relative note: %d (want -96-95)", s.RelativeNote)
+		return fmt.Errorf("invalid relative note: %d (want -96 ... 95)", s.RelativeNote)
 	}
 
 	size := s.PCMSize()

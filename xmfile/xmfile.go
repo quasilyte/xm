@@ -106,7 +106,7 @@ type PatternNote struct {
 type Instrument struct {
 	Name string
 
-	KeymapAssignments []byte
+	KeymapAssignments [96]byte
 	EnvelopeVolume    []EnvelopePoint
 	EnvelopePanning   []EnvelopePoint
 
