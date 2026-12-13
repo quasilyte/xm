@@ -16,10 +16,8 @@ type parser struct {
 	// Module holds the results of XM parsing.
 	module Module
 
-	uint16pool     objectPool[uint16]
+	notePool       objectPool[PatternNote]
 	patternRowPool objectPool[PatternRow]
-
-	noteSet map[uint64]uint16
 
 	// Header counters.
 	// The produced Module derives them from its slices.
@@ -42,11 +40,9 @@ type parser struct {
 
 func newParser(config ParserConfig) *parser {
 	p := &parser{
-		noteSet: make(map[uint64]uint16, 512),
-		config:  config,
+		config: config,
 	}
-	p.module.Notes = make([]PatternNote, 0, 512)
-	initObjectPool(&p.uint16pool, 2048*8)
+	initObjectPool(&p.notePool, 2048*8)
 	initObjectPool(&p.patternRowPool, 64*20)
 	return p
 }
@@ -65,20 +61,15 @@ func (p *parser) reset() {
 	}
 
 	p.offset = 0
-	for k := range p.noteSet {
-		delete(p.noteSet, k)
-	}
-	p.uint16pool.Reset()
+	p.notePool.Reset()
 	p.patternRowPool.Reset()
 
 	// Now reset the module.
 	{
-		notes := p.module.Notes[:0]
 		patterns := p.module.Patterns[:0]
 		instruments := p.module.Instruments[:0]
 		patternOrder := p.module.PatternOrder[:0]
 		p.module = Module{
-			Notes:        notes,
 			Patterns:     patterns,
 			Instruments:  instruments,
 			PatternOrder: patternOrder,
@@ -214,9 +205,6 @@ func (p *parser) parse() (err error) {
 }
 
 func (p *parser) parseModule() {
-	// Add an empty note (ID=0).
-	p.module.Notes = append(p.module.Notes, PatternNote{})
-
 	p.startStage("header")
 	p.parseHeader()
 
@@ -317,7 +305,7 @@ func (p *parser) parsePattern() Pattern {
 			// Therefore, we fill it with completely empty notes.
 			for i := range pat.Rows {
 				// Notes are zero values already, no extra loop is needed.
-				pat.Rows[i].Notes = p.uint16pool.MakeSlice(p.module.NumChannels)
+				pat.Rows[i].Notes = p.notePool.MakeSlice(p.module.NumChannels)
 			}
 			p.module.EmptyPattern = pat
 		}
@@ -327,7 +315,7 @@ func (p *parser) parsePattern() Pattern {
 		// The docs claim that numRows may be imprecise in some XM files.
 		pat.Rows = p.patternRowPool.MakeSlice(numRows)
 		for i := range pat.Rows {
-			pat.Rows[i].Notes = p.uint16pool.MakeSlice(p.module.NumChannels)
+			pat.Rows[i].Notes = p.notePool.MakeSlice(p.module.NumChannels)
 			for j := 0; j < p.module.NumChannels; j++ {
 				var note PatternNote
 				b := p.readByte("first note byte")
@@ -365,8 +353,7 @@ func (p *parser) parsePattern() Pattern {
 					note.EffectParameter = p.readByte("effect type parameter")
 				}
 
-				id := p.internNote(note)
-				pat.Rows[i].Notes[j] = id
+				pat.Rows[i].Notes[j] = note
 			}
 		}
 	}
@@ -531,26 +518,4 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 	sample.Name = p.readOptionalString(22, "sample name")
 
 	return int(sampleLength)
-}
-
-func (p *parser) noteHash(n PatternNote) uint64 {
-	return (uint64(n.Note) << 0) |
-		(uint64(n.Instrument) << 8) |
-		(uint64(n.Volume) << 16) |
-		(uint64(n.EffectType) << 24) |
-		(uint64(n.EffectParameter) << 32)
-}
-
-func (p *parser) internNote(n PatternNote) uint16 {
-	hash := p.noteHash(n)
-	if id, ok := p.noteSet[hash]; ok {
-		return id
-	}
-
-	id := uint16(len(p.module.Notes))
-	n.ID = id
-	p.module.Notes = append(p.module.Notes, n)
-	p.noteSet[hash] = id
-
-	return id
 }

@@ -78,8 +78,6 @@ type Module struct {
 
 	Patterns []Pattern
 
-	Notes []PatternNote
-
 	// This pattern is generated only once and then used for every empty pattern in Patterns.
 	EmptyPattern Pattern
 
@@ -94,12 +92,10 @@ type Pattern struct {
 }
 
 type PatternRow struct {
-	Notes []uint16
+	Notes []PatternNote
 }
 
 type PatternNote struct {
-	ID uint16
-
 	Note            uint8
 	Instrument      uint8
 	Volume          uint8

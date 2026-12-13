@@ -47,7 +47,7 @@ func compileModule(m *xmfile.Module, config moduleConfig) (module, error) {
 		volumeRamp:  volumeRampFor(config.sampleRate),
 		bpm:         float64(config.bpm),
 		ticksPerRow: int(config.tempo),
-		noteTab:     make([]patternNote, len(m.Notes)),
+		noteTab:     make([]patternNote, 0, 64),
 	}
 	c.result = &compiled
 	err := c.compile(m)
@@ -438,6 +438,9 @@ func (c *moduleCompiler) compilePatterns(m *xmfile.Module) error {
 	noteSlicePool := make([]uint16, numNotes)
 	noteSliceOffset := 0
 
+	// Identical raw notes share one noteTab entry.
+	noteIDs := make(map[xmfile.PatternNote]uint16, 256)
+
 	for i := range m.Patterns {
 		rawPat := &m.Patterns[i]
 		pat := &c.result.patterns[i]
@@ -450,8 +453,20 @@ func (c *moduleCompiler) compilePatterns(m *xmfile.Module) error {
 
 		noteIndex := 0
 		for rowIndex, row := range rawPat.Rows {
-			for _, noteID := range row.Notes {
-				rawNote := m.Notes[noteID]
+			for _, rawNote := range row.Notes {
+				noteID, seen := noteIDs[rawNote]
+				if seen {
+					pat.notes[noteIndex] = noteID
+					noteIndex++
+					continue
+				} else {
+					if len(c.result.noteTab) > math.MaxUint16 {
+						return errors.New("too many unique pattern notes (max 65536)")
+					}
+					noteID = uint16(len(c.result.noteTab))
+					noteIDs[rawNote] = noteID
+					c.result.noteTab = append(c.result.noteTab, patternNote{})
+				}
 
 				n, ok, err := c.compileNote(rawNote)
 				if err != nil {
