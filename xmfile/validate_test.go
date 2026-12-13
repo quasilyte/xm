@@ -162,7 +162,7 @@ func TestValidate(t *testing.T) {
 		{
 			"Sample16bit",
 			func(m *Module) {
-				m.Instruments[0].Samples[0].Is16bit = true
+				m.Instruments[0].Samples[0].Format = SampleFormatDeltaPacked16
 				m.Instruments[0].Samples[0].encodedData = make([]byte, 7)
 			},
 			"instrument 0: sample 0: 16-bit sample has an odd data size (7)",

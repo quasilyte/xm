@@ -321,12 +321,8 @@ func (v *validator) validateSample(s *InstrumentSample) error {
 	}
 
 	switch s.Format {
-	case SampleFormatDeltaPacked:
+	case SampleFormatDeltaPacked8, SampleFormatDeltaPacked16, SampleFormatADPCM:
 		// OK.
-	case SampleFormatADPCM:
-		if s.Is16bit {
-			return fmt.Errorf("16-bit ADPCM samples are not supported")
-		}
 	default:
 		return fmt.Errorf("unknown sample format: %d", s.Format)
 	}
@@ -339,7 +335,7 @@ func (v *validator) validateSample(s *InstrumentSample) error {
 	}
 
 	size := s.PCMSize()
-	if s.Is16bit && size%2 != 0 {
+	if s.Is16bit() && size%2 != 0 {
 		return fmt.Errorf("16-bit sample has an odd data size (%d)", size)
 	}
 	if s.LoopType != SampleLoopNone {

@@ -153,7 +153,7 @@ func (c *moduleCompiler) loadInstrumentSample(inst *instrument, sample *xmfile.I
 	sampleSize := c.calculateSampleSize(inst, sample)
 
 	c.pcmBuf = sample.AppendPCM(c.pcmBuf[:0])
-	if sample.Is16bit {
+	if sample.Is16bit() {
 		for i := 0; i < len(c.pcmBuf); i += 2 {
 			dstSamples[i/2] = int16(binary.LittleEndian.Uint16(c.pcmBuf[i:]))
 		}
@@ -275,7 +275,7 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 		loopEnd = sampleLength
 	}
 	loopLength = loopEnd - loopStart
-	if sample.Is16bit {
+	if sample.Is16bit() {
 		loopEnd /= 2
 		loopStart /= 2
 		loopLength /= 2
@@ -317,7 +317,7 @@ func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, 
 		loopStart:  float64(loopStart),
 		loopEnd:    float64(loopEnd),
 
-		sample16bit: sample.Is16bit,
+		sample16bit: sample.Is16bit(),
 	}
 
 	switch dstInst.loopType {
@@ -642,7 +642,7 @@ func (c *moduleCompiler) calculateTotalSampleSize(inst *instrument, sample *xmfi
 
 func (c *moduleCompiler) numSamples(sample *xmfile.InstrumentSample) int {
 	n := sample.PCMSize()
-	if sample.Is16bit {
+	if sample.Is16bit() {
 		n /= 2
 	}
 	return n

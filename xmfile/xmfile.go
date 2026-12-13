@@ -144,7 +144,6 @@ type InstrumentSample struct {
 
 	Volume       uint8
 	Finetune     int8
-	Is16bit      bool
 	Panning      uint8
 	RelativeNote int8
 	Format       SampleFormat
@@ -165,6 +164,40 @@ func (s *InstrumentSample) PCMSize() int {
 	return len(s.encodedData)
 }
 
+// Is16bit reports whether the sample data is 16-bit (otherwise it's 8-bit).
+func (s *InstrumentSample) Is16bit() bool {
+	return s.Format.Is16bit()
+}
+
+// SetPCM encodes the PCM data into the specified format and assigns it as a sample data.
+//
+// The PCM data is signed 8-bit or signed little-endian 16-bit,
+// depending on the format. The pcm slice is not retained.
+//
+// On error, the sample is left unchanged.
+func (s *InstrumentSample) SetPCM(format SampleFormat, pcm []byte) error {
+	if int64(len(pcm)) > 1<<31-1 {
+		return fmt.Errorf("PCM data is too big (%d bytes)", len(pcm))
+	}
+	if format.Is16bit() && len(pcm)%2 != 0 {
+		return fmt.Errorf("16-bit PCM data has an odd size (%d bytes)", len(pcm))
+	}
+
+	switch format {
+	case SampleFormatDeltaPacked8, SampleFormatDeltaPacked16:
+		s.encodedData = encodeDeltaPacked(pcm, format.Is16bit())
+		s.decodedSize = 0 // Irrelevant for delta packing
+	case SampleFormatADPCM:
+		s.encodedData = encodeADPCM(pcm)
+		s.decodedSize = int32(len(pcm))
+	default:
+		return fmt.Errorf("unknown sample format: %d", format)
+	}
+	s.Format = format
+
+	return nil
+}
+
 // AppendPCM decodes the sample data and appends the result to dst.
 // The result is signed 8-bit or signed little-endian 16-bit PCM.
 //
@@ -173,13 +206,10 @@ func (s *InstrumentSample) PCMSize() int {
 func (s *InstrumentSample) AppendPCM(dst []byte) []byte {
 	switch s.Format {
 	case SampleFormatADPCM:
-		if s.Is16bit {
-			panic("16-bit ADPCM is unimplemented")
-		}
 		return decodeADPCM(dst, s.encodedData, int(s.decodedSize))
 
 	default:
-		return decodeDeltaPacked(dst, s.encodedData, s.Is16bit)
+		return decodeDeltaPacked(dst, s.encodedData, s.Is16bit())
 	}
 }
 
@@ -206,9 +236,26 @@ func (f EnvelopeFlags) LoopEnabled() bool {
 	return f&(1<<2) != 0
 }
 
+// SampleFormat describes the sample PCM bytes encoding format
+// for the XM file.
+//
+// The delta packed formats are lossless. The ADPCM format is lossy,
+// so AppendPCM may return slightly different data afterwards.
+// An ADPCM sample with an odd number of points gets a padding point
+// after it's written and parsed again.
 type SampleFormat uint8
 
 const (
-	SampleFormatDeltaPacked SampleFormat = iota
+	// SampleFormatDeltaPacked8 is a 8-bit delta packed sample.
+	SampleFormatDeltaPacked8 SampleFormat = iota
+	// SampleFormatDeltaPacked16 is a 16-bit delta packed sample.
+	SampleFormatDeltaPacked16
+	// SampleFormatADPCM is a ModPlug 4-bit ADPCM encoded 8-bit sample.
+	// There is no 16-bit ADPCM variant.
 	SampleFormatADPCM
 )
+
+// Is16bit reports whether the format stores 16-bit samples (otherwise it's 8-bit).
+func (f SampleFormat) Is16bit() bool {
+	return f == SampleFormatDeltaPacked16
+}

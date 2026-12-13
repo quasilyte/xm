@@ -501,15 +501,19 @@ func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {
 	sample.Panning = p.readByte("sample panning")
 	sample.RelativeNote = int8(p.readByte("sample relative note number"))
 
-	sample.Is16bit = (typeFlags & (1 << 4)) != 0
+	is16bit := (typeFlags & (1 << 4)) != 0
 	sample.LoopType = SampleLoopType(typeFlags & 0b11)
 
 	format := p.readByte("sample encoding")
 	switch format {
 	case 0:
-		sample.Format = SampleFormatDeltaPacked
+		if is16bit {
+			sample.Format = SampleFormatDeltaPacked16
+		} else {
+			sample.Format = SampleFormatDeltaPacked8
+		}
 	case 0xAD:
-		if sample.Is16bit {
+		if is16bit {
 			panic(p.errorf("16-bit ADPCM samples are not supported"))
 		}
 		sample.Format = SampleFormatADPCM

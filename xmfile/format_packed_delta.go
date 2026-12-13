@@ -19,3 +19,28 @@ func decodeDeltaPacked(dst, encoded []byte, is16bit bool) []byte {
 	}
 	return dst
 }
+
+func encodeDeltaPacked(pcm []byte, is16bit bool) []byte {
+	if len(pcm) == 0 {
+		return nil
+	}
+
+	encoded := make([]byte, len(pcm))
+
+	if is16bit {
+		var prev uint16
+		for i := 0; i < len(pcm)-1; i += 2 {
+			v := binary.LittleEndian.Uint16(pcm[i:])
+			binary.LittleEndian.PutUint16(encoded[i:], v-prev)
+			prev = v
+		}
+		return encoded
+	}
+
+	var prev byte
+	for i, v := range pcm {
+		encoded[i] = v - prev
+		prev = v
+	}
+	return encoded
+}
