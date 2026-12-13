@@ -271,9 +271,11 @@ func (p *parser) parseHeader() {
 }
 
 func (p *parser) parsePattern() Pattern {
+	const mandatoryHeaderLen = 9
+
 	var pat Pattern
 	patternHeaderLength := p.readDword("pattern header length")
-	if patternHeaderLength < 9 {
+	if patternHeaderLength < mandatoryHeaderLen {
 		panic(p.errorf("invalid pattern header length: %d", patternHeaderLength))
 	}
 	p.skip(1, "packing type")
@@ -291,7 +293,7 @@ func (p *parser) parsePattern() Pattern {
 	offset := p.offset + int(packedPatternDataSize)
 
 	// Skip is usually 0, but the specs says we should respect the stated header size.
-	p.skip(int(9-patternHeaderLength), "skip pattern metadata")
+	p.skip(int(patternHeaderLength-mandatoryHeaderLen), "skip pattern metadata")
 
 	if packedPatternDataSize == 0 {
 		if p.module.EmptyPattern.Rows == nil {
