@@ -24,7 +24,7 @@ func newExampleModule() *Module {
 		m.Patterns = append(m.Patterns, pat)
 	}
 
-	m.Instruments = []Instrument{{
+	m.Instruments = []*Instrument{{
 		Name:                 "inst",
 		EnvelopeVolume:       []EnvelopePoint{{X: 0, Y: 64}, {X: 10, Y: 32}, {X: 20, Y: 0}},
 		VolumeFlags:          0b111,

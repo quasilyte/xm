@@ -81,7 +81,7 @@ type Module struct {
 	// This pattern is generated only once and then used for every empty pattern in Patterns.
 	EmptyPattern Pattern
 
-	Instruments []Instrument
+	Instruments []*Instrument
 }
 
 type Pattern struct {

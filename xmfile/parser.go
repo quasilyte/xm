@@ -370,7 +370,7 @@ func (p *parser) parsePattern() Pattern {
 	return pat
 }
 
-func (p *parser) parseInstrument() Instrument {
+func (p *parser) parseInstrument() *Instrument {
 	var inst Instrument
 	instrumentHeaderSize := p.readDword("instrument header size") - 4
 	if p.dataBytesRemaining() < int(instrumentHeaderSize) {
@@ -388,7 +388,7 @@ func (p *parser) parseInstrument() Instrument {
 			panic(p.errorf("consumed %d extra bytes", p.offset-offset))
 		}
 		p.offset = offset
-		return inst
+		return &inst
 	}
 
 	sampleHeaderSize := p.readDword("instrument sample header size") - 4
@@ -488,7 +488,7 @@ func (p *parser) parseInstrument() Instrument {
 		}
 	}
 
-	return inst
+	return &inst
 }
 
 func (p *parser) parseInstrumentSampleHeader(sample *InstrumentSample) int {

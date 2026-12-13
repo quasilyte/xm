@@ -116,7 +116,7 @@ func (v *validator) validate() error {
 	for i := range v.module.Instruments {
 		v.resetLocation()
 		v.currentInstrument = i
-		if err := v.validateInstrument(&v.module.Instruments[i]); err != nil {
+		if err := v.validateInstrument(v.module.Instruments[i]); err != nil {
 			return err
 		}
 	}

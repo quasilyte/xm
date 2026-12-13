@@ -257,7 +257,7 @@ func (c *moduleCompiler) insertSubSamples(inst *instrument, sample *xmfile.Instr
 	}
 }
 
-func (c *moduleCompiler) compileInstrument(inst xmfile.Instrument) (instrument, error) {
+func (c *moduleCompiler) compileInstrument(inst *xmfile.Instrument) (instrument, error) {
 	if len(inst.Samples) != 1 {
 		return instrument{}, fmt.Errorf("multi-sample instruments are not supported yet (found %d)", len(inst.Samples))
 	}
