@@ -6,6 +6,8 @@ import (
 	"strings"
 )
 
+const mandatoryHeaderLen = 9
+
 type parser struct {
 	// Data holds the XM file input data bytes.
 	data []byte
@@ -238,8 +240,10 @@ func (p *parser) parseHeader() {
 	p.module.TrackerName = strings.TrimSpace(p.readString(20, "tracker name"))
 
 	version := p.readWord("version")
-	p.module.Version[0] = uint8(version >> 8)
-	p.module.Version[1] = uint8(version & 0xff)
+	p.module.Version = Version{
+		Major: int(version >> 8),
+		Minor: int(version & 0xff),
+	}
 
 	headerSize := p.readDword("header size") - 4
 	if p.dataBytesRemaining() < int(headerSize) {
@@ -271,7 +275,6 @@ func (p *parser) parseHeader() {
 }
 
 func (p *parser) parsePattern() Pattern {
-	const mandatoryHeaderLen = 9
 
 	var pat Pattern
 	patternHeaderLength := p.readDword("pattern header length")

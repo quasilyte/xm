@@ -49,6 +49,15 @@ func (p *Parser) Parse(r io.Reader) (*Module, error) {
 	return p.ParseFromBytes(data)
 }
 
+// Version is an XM file format version.
+//
+// This package is designed for 1.4, so any other
+// version is not guaranteed to work.
+type Version struct {
+	Minor int
+	Major int
+}
+
 // Module is a parsed XM file contents.
 // This is a raw module format that is not optimized for playback.
 type Module struct {
@@ -56,10 +65,7 @@ type Module struct {
 
 	TrackerName string
 
-	// Major and minor version numbers.
-	// Version[0] is a major version.
-	// Version[1] is a minor version.
-	Version [2]byte
+	Version Version
 
 	RestartPosition int
 

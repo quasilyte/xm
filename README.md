@@ -66,6 +66,8 @@ player, err := audioContext.NewPlayer(xmStream)
 // Now player object can be used to play the XM track.
 ```
 
+You can also encode a module back into an XM file after modifying it using `xmfile.Encode`.
+
 There is an XM event listener API available too.
 
 You don't have to use Ebitengine, but this library was created with Ebitengine in mind.
