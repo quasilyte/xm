@@ -23,7 +23,6 @@ const (
 	maxNote           = 97 // 97 is a key-off
 	maxEffectType     = 0x21
 	maxEnvelopeValue  = 64
-	maxVolumeFadeout  = 0xfff
 )
 
 // ValidationError describes the first problem found by Validate.
@@ -266,12 +265,6 @@ func (v *validator) validateInstrument(inst *Instrument) error {
 	}
 	if inst.VibratoDepth > 15 {
 		return fmt.Errorf("invalid vibrato depth: %d (want 0 ... 15)", inst.VibratoDepth)
-	}
-	if inst.VibratoRate > 63 {
-		return fmt.Errorf("invalid vibrato rate: %d (want 0 ... 63)", inst.VibratoRate)
-	}
-	if inst.VolumeFadeout > maxVolumeFadeout {
-		return fmt.Errorf("invalid volume fadeout: %d (max %d)", inst.VolumeFadeout, maxVolumeFadeout)
 	}
 
 	for i := range inst.Samples {

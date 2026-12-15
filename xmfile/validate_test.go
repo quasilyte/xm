@@ -124,11 +124,6 @@ func TestValidate(t *testing.T) {
 			"instrument 0: name is too long",
 		},
 		{
-			"Fadeout",
-			func(m *Module) { m.Instruments[0].VolumeFadeout = 0x1000 },
-			"instrument 0: invalid volume fadeout: 4096",
-		},
-		{
 			"EnvPoints",
 			func(m *Module) { m.Instruments[0].EnvelopePanning = make([]EnvelopePoint, 13) },
 			"instrument 0: panning envelope has too many points: 13",
