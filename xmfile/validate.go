@@ -77,6 +77,17 @@ type validator struct {
 //
 // It returns nil or the first problem found as a *ValidationError.
 func Validate(m *Module) error {
+	if m == nil {
+		return &ValidationError{
+			Pattern:    -1,
+			Row:        -1,
+			Channel:    -1,
+			Instrument: -1,
+			Sample:     -1,
+			Message:    "module is nil",
+		}
+	}
+
 	v := validator{module: m}
 	v.resetLocation()
 	if err := v.validate(); err != nil {
@@ -116,6 +127,9 @@ func (v *validator) validate() error {
 	for i := range v.module.Instruments {
 		v.resetLocation()
 		v.currentInstrument = i
+		if v.module.Instruments[i] == nil {
+			return fmt.Errorf("instrument is nil")
+		}
 		if err := v.validateInstrument(v.module.Instruments[i]); err != nil {
 			return err
 		}
